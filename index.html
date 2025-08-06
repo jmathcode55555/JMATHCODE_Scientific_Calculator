@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JMATHCODE Scientific Calculator</title>
+    <style>
+        /* সমস্ত উপাদানের জন্য বক্স-সাইজিং এবং ফন্ট সেট করুন */
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none; /* ব্যবহারকারীকে টেক্সট নির্বাচন করতে বাধা দিন */
+        }
+
+        /* বডি স্টাইল: ক্যালকুলেটরকে কেন্দ্রে রাখুন */
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #e0e0e0; /* হালকা ধূসর ব্যাকগ্রাউন্ড */
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* ক্যালকুলেটর কন্টেইনারের স্টাইল */
+        .calculator {
+            width: 450px; /* প্রস্থ 550px থেকে 450px এ কমানো হয়েছে */
+            background-color: #2c3e50; /* গাঢ় নীল/ধূসর */
+            border-radius: 15px; /* আরও গোলাকার কোণ */
+            padding: 20px; /* প্যাডিং বাড়ানো হয়েছে */
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.5), /* গভীর ছায়া */
+                        inset 0 -8px 20px rgba(0, 0, 0, 0.4); /* ভেতরের ছায়া */
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ক্যালকুলেটরের নিচের অংশে একটি গাঢ় নীল স্ট্রিপ যোগ করুন */
+        .calculator::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 20px; /* উচ্চতা 20px */
+            background-color: #1a2536; /* আরও গাঢ় নীল/ধূসর */
+            z-index: 1;
+        }
+
+        /* ব্র্যান্ডিং অংশের স্টাইল (JMATHCODE লোগো এবং মডেল) */
+        .branding {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px; /* মার্জিন বাড়ানো হয়েছে */
+            color: #ecf0f1; /* হালকা টেক্সট কালার */
+        }
+
+        .casio-logo { /* নাম পরিবর্তন করে JMATHCODE লোগো */
+            font-size: 18px; /* ফন্ট সাইজ বাড়ানো হয়েছে */
+            font-weight: bold;
+            letter-spacing: 1px; /* অক্ষরগুলির মধ্যে ব্যবধান যোগ করা হয়েছে */
+        }
+
+        .model {
+            font-size: 13px; /* ফন্ট সাইজ বাড়ানো হয়েছে */
+            margin-top: 2px;
+            color: #bdc3c7; /* হালকা ধূসর */
+        }
+
+        .power-label {
+            font-size: 10px;
+            color: #bdc3c7; /* হালকা ধূসর */
+        }
+
+        /* ডিসপ্লে স্ক্রিনের স্টাইল */
+        .display {
+            background-color: #ecf0f1; /* হালকা ডিসপ্লে ব্যাকগ্রাউন্ড */
+            border-radius: 8px; /* আরও গোলাকার কোণ */
+            padding: 12px; /* প্যাডিং বাড়ানো হয়েছে */
+            margin-bottom: 20px; /* মার্জিন বাড়ানো হয়েছে */
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.2); /* গভীর ভেতরের ছায়া */
+            height: 90px; /* উচ্চতা বাড়ানো হয়েছে */
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ডিসপ্লেতে একটি হালকা গ্রেডিয়েন্ট প্রভাব যোগ করুন */
+        .display::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 30%;
+            height: 100%;
+            background: linear-gradient(90deg, rgba(236,240,241,0) 0%, rgba(236,240,241,0.8) 100%);
+            z-index: 1;
+        }
+
+        /* এক্সপ্রেশন এবং ফলাফলের টেক্সট স্টাইল */
+        .expression {
+            font-size: 16px; /* ফন্ট সাইজ বাড়ানো হয়েছে */
+            color: #34495e; /* গাঢ় টেক্সট */
+            text-align: right;
+            word-wrap: break-word;
+            min-height: 25px; /* ন্যূনতম উচ্চতা বাড়ানো হয়েছে */
+        }
+
+        .result {
+            font-size: 28px; /* ফন্ট সাইজ বাড়ানো হয়েছে */
+            font-weight: bold;
+            text-align: right;
+            word-wrap: break-word;
+            color: #34495e; /* গাঢ় টেক্সট */
+        }
+
+        /* বোতাম গ্রিডের স্টাইল */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            grid-gap: 10px; /* ব্যবধান বাড়ানো হয়েছে */
+            margin-top: 15px;
+        }
+
+        /* সাধারণ বোতামের স্টাইল */
+        button {
+            border: none;
+            border-radius: 8px; /* আরও গোলাকার কোণ */
+            padding: 10px 0; /* প্যাডিং বাড়ানো হয়েছে */
+            font-size: 15px; /* ফন্ট সাইজ বাড়ানো হয়েছে */
+            cursor: pointer;
+            background-color: #34495e; /* গাঢ় নীল/ধূসর */
+            color: #ecf0f1; /* হালকা টেক্সট */
+            box-shadow: 0 4px 0 #2c3e50, /* গভীর ছায়া */
+                        inset 0 1px 1px rgba(255, 255, 255, 0.1); /* হালকা ভেতরের ছায়া */
+            position: relative;
+            transition: all 0.1s;
+            outline: none;
+        }
+
+        /* বোতাম ক্লিকের সময় অ্যানিমেশন */
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #2c3e50, 
+                        inset 0 1px 1px rgba(255, 255, 255, 0.1);
+        }
+
+        /* বিভিন্ন বোতামের জন্য নির্দিষ্ট স্টাইল */
+        .number {
+            background-color: #3a536e; /* সংখ্যা বোতামের জন্য হালকা গাঢ় নীল */
+        }
+
+        .operator {
+            background-color: #e67e22; /* অপারেটর বোতামের জন্য কমলা */
+        }
+
+        .function {
+            background-color: #4a698c; /* ফাংশন বোতামের জন্য মাঝারি নীল */
+        }
+
+        .shift {
+            color: #f1c40f; /* শিফট বোতামের জন্য হলুদ */
+            font-weight: bold;
+        }
+
+        .alpha {
+            color: #e74c3c; /* আলফা বোতামের জন্য লাল */
+            font-weight: bold;
+        }
+
+        .ac {
+            background-color: #c0392b; /* AC বোতামের জন্য গাঢ় লাল */
+            color: white;
+            font-weight: bold;
+        }
+
+        .on {
+            background-color: #27ae60; /* ON বোতামের জন্য গাঢ় সবুজ */
+            color: white;
+        }
+
+        .equals {
+            background-color: #2ecc71; /* ইকুয়ালস বোতামের জন্য সবুজ */
+            color: white;
+            font-weight: bold;
+        }
+
+        /* গ্রিড লেআউটের জন্য কলাম স্প্যান */
+        .grid-col-2 {
+            grid-column: span 2;
+        }
+
+        .grid-col-3 {
+            grid-column: span 3;
+        }
+
+        .grid-row-2 {
+            grid-row: span 2;
+        }
+
+        /* ছোট টেক্সট এবং সুপারস্ক্রিপ্ট স্টাইল */
+        .small-text {
+            font-size: 11px; /* ফন্ট সাইজ সামান্য বাড়ানো হয়েছে */
+        }
+
+        .sup {
+            vertical-align: super;
+            font-size: smaller;
+        }
+
+        /* শিফট মোড সক্রিয় হলে বোতামগুলির হাইলাইট */
+        .calculator.shift-active button[data-shift-text] {
+            background-color: #f1c40f; /* হলুদ হাইলাইট */
+            color: #34495e; /* গাঢ় টেক্সট */
+        }
+
+        /* আলফা মোড সক্রিয় হলে বোতামগুলির হাইলাইট */
+        .calculator.alpha-active button[data-alpha-text] {
+            background-color: #e74c3c; /* লাল হাইলাইট */
+            color: white;
+        }
+
+        /* শিফট এবং আলফা বোতামের নিজস্ব স্টাইল যখন সক্রিয় থাকে */
+        button.shift.active {
+            background-color: #f1c40f !important;
+            color: #34495e !important;
+        }
+        button.alpha.active {
+            background-color: #e74c3c !important;
+            color: white !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="branding">
+            <div>
+                <div class="casio-logo">JMATHCODE</div> <!-- এখানে CASIO এর জায়গায় JMATHCODE লেখা হয়েছে -->
+                <div class="model">SCIENTIFIC PRO</div> <!-- মডেলের নাম পরিবর্তন করা হয়েছে -->
+            </div>
+            <div class="power-label">TWO WAY POWER</div>
+        </div>
+        
+        <div class="display">
+            <div class="expression" id="expression"></div>
+            <div class="result" id="result">0</div>
+        </div>
+        
+        <div class="buttons">
+            <!-- Row 1 -->
+            <button class="shift" data-value="SHIFT" data-original-text="SHIFT">SHIFT</button>
+            <button class="alpha" data-value="ALPHA" data-original-text="ALPHA">ALPHA</button>
+            <button class="function" data-value="MODE" data-original-text="MODE">MODE</button>
+            <button class="function" data-value="SETUP" data-original-text="SETUP">SETUP</button> <!-- ব্যাখ্যা বোতামের বদলে SETUP -->
+            <button class="function on" data-value="ON" data-original-text="ON">ON</button>
+            
+            <!-- Row 2 -->
+            <button class="function" data-value="STO" data-original-text="STO" data-shift-text="RCL">STO</button>
+            <button class="function" data-value="RCL" data-original-text="RCL" data-shift-text="STO">RCL</button>
+            <button class="function" data-value="ENG" data-original-text="ENG">ENG</button>
+            <button class="function small-text" data-value="Pol" data-original-text="Pol(" data-shift-text="Rec(">Pol(</button>
+            <button class="function small-text" data-value="Rec" data-original-text="Rec(" data-shift-text="Pol(">Rec(</button>
+            <button class="function" data-value="dms_input" data-original-text="°'" data-shift-text="DMS">°'"</button>
+            <button class="ac" data-value="AC" data-original-text="AC">AC</button>
+            
+            <!-- Row 3 -->
+            <button class="function" data-value="sqrt" data-original-text="√" data-shift-text="x√y">√</button>
+            <button class="function" data-value="cbrt" data-original-text="∛" data-shift-text="x³">∛</button>
+            <button class="function" data-value="x_squared" data-original-text="x&sup2;" data-shift-text="x&sup3;">x<span class="small-text">2</span></button>
+            <button class="function" data-value="x_cubed" data-original-text="x&sup3;" data-shift-text="x<sup>y</sup>">x<span class="small-text">3</span></button>
+            <button class="function" data-value="x_power_y" data-original-text="x<sup>y</sup>" data-shift-text="x<sup>1/y</sup>">x<span class="small-text">y</span></button>
+            <button class="function" data-value="x_inverse" data-original-text="x&supmin;1" data-shift-text="x!">x<span class="small-text">-1</span></button>
+            <button class="function" data-value="log" data-original-text="log" data-shift-text="10<sup>x</sup>">log</button>
+            
+            <!-- Row 4 -->
+            <button class="function" data-value="ln" data-original-text="ln" data-shift-text="e<sup>x</sup>">ln</button>
+            <button class="function" data-value="hyp" data-original-text="hyp">hyp</button>
+            <button class="function" data-value="sin" data-original-text="sin" data-shift-text="sin&supmin;1">sin</button>
+            <button class="function" data-value="cos" data-original-text="cos" data-shift-text="cos&supmin;1">cos</button>
+            <button class="function" data-value="tan" data-original-text="tan" data-shift-text="tan&supmin;1">tan</button>
+            <button class="function" data-value="Rnd" data-original-text="Rnd" data-shift-text="Ran#">Rnd</button>
+            <button class="function" data-value="Ans" data-original-text="Ans" data-shift-text="RanInt">Ans</button>
+            
+            <!-- Row 5 -->
+            <button class="function" data-value="negative" data-original-text="(-)">(-)</button>
+            <button class="function" data-value="dms_convert" data-original-text="°'" data-shift-text="Deg">°'"</button>
+            <button class="function" data-value="comma" data-original-text=",">,</button>
+            <button class="function" data-value="M_plus" data-original-text="M+" data-shift-text="M-S">M+</button>
+            <button class="function" data-value="exp_sci" data-original-text="EXP" data-shift-text="π">EXP</button>
+            <button class="function" data-value="pi" data-original-text="π" data-shift-text="e">π</button>
+            <button class="function" data-value="e_const" data-original-text="e">e</button>
+            
+            <!-- Row 6 -->
+            <button class="function" data-value="nPr" data-original-text="nPr" data-shift-text="nCr">nPr</button>
+            <button class="function" data-value="nCr" data-original-text="nCr" data-shift-text="nPr">nCr</button>
+            <button class="function" data-value="factorial" data-original-text="!" data-shift-text="Perm">!</button>
+            <button class="function" data-value="Ran_hash" data-original-text="Ran#" data-shift-text="RanInt">Ran#</button>
+            <button class="function" data-value="RanInt" data-original-text="RanInt" data-shift-text="Ran#">RanInt</button>
+            <button class="function" data-value="percent" data-original-text="%">%</button>
+            <button class="function" data-value="DEL" data-original-text="DEL">DEL</button>
+            
+            <!-- Row 7 -->
+            <button class="function" data-value="fraction" data-original-text="a b/c" data-shift-text="S<=>D">a b/c</button>
+            <button class="function" data-value="DEC" data-original-text="DEC" data-shift-text="HEX">DEC</button>
+            <button class="function" data-value="HEX" data-original-text="HEX" data-shift-text="BIN">BIN</button>
+            <button class="function" data-value="BIN" data-original-text="BIN" data-shift-text="OCT">BIN</button>
+            <button class="function" data-value="OCT" data-original-text="OCT" data-shift-text="DEC">OCT</button>
+            <button class="function" data-value="MAT" data-original-text="MAT" data-shift-text="VCT">MAT</button>
+            <button class="function" data-value="VCT" data-original-text="VCT" data-shift-text="MAT">VCT</button>
+            
+            <!-- Row 8 -->
+            <button class="function" data-value="COMP" data-original-text="COMP" data-shift-text="STAT">COMP</button>
+            <button class="function" data-value="STAT" data-original-text="STAT" data-shift-text="COMP">STAT</button>
+            <button class="function" data-value="BASE" data-original-text="BASE">BASE</button>
+            <button class="number" data-value="7" data-original-text="7" data-alpha-text="A">7</button>
+            <button class="number" data-value="8" data-original-text="8" data-alpha-text="B">8</button>
+            <button class="number" data-value="9" data-original-text="9" data-alpha-text="C">9</button>
+            <button class="operator" data-value="/" data-original-text="÷">÷</button>
+            
+            <!-- Row 9 -->
+            <button class="function" data-value="times_10_power_x" data-original-text="×10<sup>x</sup>" data-shift-text="log">×10<span class="sup">x</span></button>
+            <button class="function" data-value="CALC" data-original-text="CALC" data-shift-text="SOLVE">CALC</button>
+            <button class="function" data-value="SOLVE" data-original-text="SOLVE" data-shift-text="CALC">SOLVE</button>
+            <button class="number" data-value="4" data-original-text="4" data-alpha-text="D">4</button>
+            <button class="number" data-value="5" data-original-text="5" data-alpha-text="E">5</button>
+            <button class="number" data-value="6" data-original-text="6" data-alpha-text="F">6</button>
+            <button class="operator" data-value="*" data-original-text="×">×</button>
+            
+            <!-- Row 10 -->
+            <button class="function" data-value="integrate" data-original-text="∫dx" data-shift-text="d/dx">∫dx</button>
+            <button class="function" data-value="differentiate" data-original-text="d/dx" data-shift-text="∑x">∑x</button>
+            <button class="function" data-value="summation" data-original-text="∑x" data-shift-text="∫dx">∫dx</button>
+            <button class="number" data-value="1" data-original-text="1" data-alpha-text="X">1</button>
+            <button class="number" data-value="2" data-original-text="2" data-alpha-text="Y">2</button>
+            <button class="number" data-value="3" data-original-text="3" data-alpha-text="M">3</button>
+            <button class="operator" data-value="-" data-original-text="-">-</button>
+            
+            <!-- Row 11 -->
+            <button class="function" data-value="S_to_D" data-original-text="S<=>D" data-shift-text="a b/c">S<=>D</button>
+            <button class="function" data-value="M_minus" data-original-text="M-" data-shift-text="M+">M-</button>
+            <button class="function" data-value="comma_alt" data-original-text=",">,</button>
+            <button class="number grid-col-2" data-value="0" data-original-text="0" data-alpha-text="R">0</button>
+            <button class="number" data-value="." data-original-text="." data-alpha-text="i">.</button>
+            <button class="operator" data-value="+">+</button>
+            
+            <!-- Row 12 -->
+            <button class="function" data-value="(" data-original-text="(" data-shift-text="STO">STO</button>
+            <button class="function" data-value=")" data-original-text=")" data-shift-text="RCL">RCL</button>
+            <button class="function" data-value="colon" data-original-text=":" data-shift-text="ENG">:</button>
+            <button class="equals grid-col-3" data-value="=" data-original-text="=">=</button>
+        </div>
+    </div>
+
+    <script>
+        // Global variables for display elements and expression/result
+        let expressionDisplay;
+        let resultDisplay;
+        let currentExpression = '';
+        let currentResult = '0';
+
+        // Helper to convert base64 to ArrayBuffer
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        // Helper to convert PCM to WAV Blob
+        function pcmToWav(pcmData, sampleRate) {
+            const numChannels = 1;
+            const bytesPerSample = 2; // PCM 16-bit
+            const blockAlign = numChannels * bytesPerSample;
+            const byteRate = sampleRate * blockAlign;
+
+            const wavHeader = new ArrayBuffer(44);
+            const view = new DataView(wavHeader);
+
+            // RIFF chunk
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + pcmData.byteLength, true); // ChunkSize
+            writeString(view, 8, 'WAVE');
+
+            // fmt chunk
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true); // Subchunk1Size (16 for PCM)
+            view.setUint16(20, 1, true); // AudioFormat (1 for PCM)
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, bytesPerSample * 8, true); // BitsPerSample
+
+            // data chunk
+            writeString(view, 36, 'data');
+            view.setUint32(40, pcmData.byteLength, true); // Subchunk2Size
+
+            const combined = new Uint8Array(wavHeader.byteLength + pcmData.byteLength);
+            combined.set(new Uint8Array(wavHeader), 0);
+            combined.set(new Uint8Array(pcmData), wavHeader.byteLength);
+
+            return new Blob([combined], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+
+        // ডিসপ্লে আপডেট করুন (গ্লোবাল ফাংশন)
+        function updateDisplay() {
+            expressionDisplay.textContent = currentExpression;
+            resultDisplay.textContent = currentResult;
+        }
+
+        // Function to speak the explanation using Gemini TTS API (removed as per user request)
+        // async function speakExplanation(text) {
+        //     const payload = {
+        //         contents: [{
+        //             parts: [{ text: text }]
+        //         }],
+        //         generationConfig: {
+        //             responseModalities: ["AUDIO"],
+        //             speechConfig: {
+        //                 voiceConfig: {
+        //                     prebuiltVoiceConfig: { voiceName: "Kore" }
+        //                 }
+        //             }
+        //         },
+        //         model: "gemini-2.5-flash-preview-tts"
+        //     };
+        //     const apiKey = ""; 
+        //     const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+        //     try {
+        //         const response = await fetch(apiUrl, {
+        //             method: 'POST',
+        //             headers: { 'Content-Type': 'application/json' },
+        //             body: JSON.stringify(payload)
+        //         });
+        //         const result = await response.json();
+        //         const part = result?.candidates?.[0]?.content?.parts?.[0];
+        //         const audioData = part?.inlineData?.data;
+        //         const mimeType = part?.inlineData?.mimeType;
+
+        //         if (audioData && mimeType && mimeType.startsWith("audio/L16")) {
+        //             const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+        //             const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 16000;
+
+        //             const pcmData = base64ToArrayBuffer(audioData);
+        //             const pcm16 = new Int16Array(pcmData);
+        //             const wavBlob = pcmToWav(pcm16, sampleRate);
+        //             const audioUrl = URL.createObjectURL(wavBlob);
+                    
+        //             const audio = new Audio(audioUrl);
+        //             audio.play().catch(e => console.error("Audio playback error:", e));
+        //         } else {
+        //             console.error("Invalid audio data or mime type received from TTS API:", result);
+        //         }
+        //     } catch (error) {
+        //         console.error("Error calling TTS API:", error);
+        //     }
+        // }
+
+        // Function to get explanation from Gemini LLM API (removed as per user request)
+        // async function getLLMExplanation() {
+        //     currentExpression = 'ব্যাখ্যা লোড হচ্ছে...';
+        //     updateDisplay();
+        //     resultDisplay.textContent = '';
+
+        //     const prompt = "Explain the mathematical concept of logarithms in simple terms, suitable for a high school student. Keep the explanation concise and under 100 words.";
+        //     const payload = {
+        //         contents: [{ role: "user", parts: [{ text: prompt }] }]
+        //     };
+        //     const apiKey = ""; 
+        //     const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+        //     try {
+        //         const response = await fetch(apiUrl, {
+        //             method: 'POST',
+        //             headers: { 'Content-Type': 'application/json' },
+        //             body: JSON.stringify(payload)
+        //         });
+        //         const result = await response.json();
+        //         if (result.candidates && result.candidates.length > 0 &&
+        //             result.candidates[0].content && result.candidates[0].content.parts &&
+        //             result.candidates[0].content.parts.length > 0) {
+        //             const explanationText = result.candidates[0].content.parts[0].text;
+        //             resultDisplay.textContent = explanationText;
+        //             speakExplanation(explanationText);
+        //         } else {
+        //             resultDisplay.textContent = 'ব্যাখ্যা পাওয়া যায়নি।';
+        //         }
+        //     } catch (error) {
+        //         console.error("Error calling LLM API:", error);
+        //         resultDisplay.textContent = 'ব্যাখ্যা লোড করতে ব্যর্থ।';
+        //     } finally {
+        //         currentExpression = '';
+        //         updateDisplay();
+        //     }
+        // }
+
+
+        document.addEventListener('DOMContentLoaded', function() {
+            expressionDisplay = document.getElementById('expression');
+            resultDisplay = document.getElementById('result');
+            const buttons = document.querySelectorAll('button');
+            const calculatorElement = document.querySelector('.calculator');
+            const shiftButton = document.querySelector('.shift');
+            const alphaButton = document.querySelector('.alpha');
+            
+            let isShiftActive = false;
+            let isAlphaActive = false;
+            let degreeMode = true; // ডিফল্টভাবে ডিগ্রি মোড সেট করা হয়েছে
+
+            // ডিগ্রিকে রেডিয়ানে রূপান্তর করার জন্য সহায়ক ফাংশন
+            function degToRad(degrees) {
+                return degrees * (Math.PI / 180);
+            }
+
+            // রেডিয়ানকে ডিগ্রিতে রূপান্তর করার জন্য সহায়ক ফাংশন
+            function radToDeg(radians) {
+                return radians * (180 / Math.PI);
+            }
+
+            // ফ্যাক্টরিয়াল ফাংশন
+            function factorial(n) {
+                if (n < 0 || !Number.isInteger(n)) return NaN; // ফ্যাক্টরিয়াল অ-নেতিবাচক পূর্ণসংখ্যার জন্য
+                if (n === 0 || n === 1) return 1;
+                let result = 1;
+                for (let i = 2; i <= n; i++) {
+                    result *= i;
+                }
+                return result;
+            }
+            
+            // বোতামের টেক্সট মোড অনুযায়ী আপডেট করুন
+            function updateButtonText() {
+                buttons.forEach(button => {
+                    const originalText = button.getAttribute('data-original-text');
+                    const shiftText = button.getAttribute('data-shift-text');
+                    const alphaText = button.getAttribute('data-alpha-text');
+
+                    if (isShiftActive && shiftText) {
+                        button.innerHTML = shiftText; // innerHTML ব্যবহার করা হয়েছে sup/sub ট্যাগ সমর্থন করার জন্য
+                    } else if (isAlphaActive && alphaText) {
+                        button.innerHTML = alphaText;
+                    } else if (originalText) {
+                        button.innerHTML = originalText;
+                    }
+                });
+            }
+
+            // এক্সপ্রেশন মূল্যায়ন করুন
+            function evaluateExpression() {
+                try {
+                    let expr = currentExpression;
+
+                    // খোলা বন্ধনী গণনা করুন
+                    let openParens = (expr.match(/\(/g) || []).length;
+                    let closeParens = (expr.match(/\)/g) || []).length;
+
+                    // যদি খোলা বন্ধনী বন্ধ বন্ধনীর চেয়ে বেশি হয়, তবে অনুপস্থিত বন্ধনীগুলো যোগ করুন
+                    for (let i = 0; i < (openParens - closeParens); i++) {
+                        expr += ')';
+                    }
+
+                    // ধ্রুবক প্রতিস্থাপন করুন
+                    expr = expr.replace(/π/g, 'Math.PI');
+                    expr = expr.replace(/e/g, 'Math.E');
+
+                    // বৈজ্ঞানিক ফাংশন প্রতিস্থাপন করুন (নেস্টেড প্রতিস্থাপনের জন্য ক্রম গুরুত্বপূর্ণ)
+                    // ইনভার্স ট্রিগ ফাংশন (শিফটেড)
+                    expr = expr.replace(/asin\(/g, `radToDeg(Math.asin(`); // ফলাফল ডিগ্রিতে হওয়া উচিত বলে ধরে নেওয়া হচ্ছে
+                    expr = expr.replace(/acos\(/g, `radToDeg(Math.acos(`);
+                    expr = expr.replace(/atan\(/g, `radToDeg(Math.atan(`);
+
+                    // সরাসরি ট্রিগ ফাংশন
+                    expr = expr.replace(/sin\(/g, `Math.sin(degToRad(`); // ইনপুট ডিগ্রিতে বলে ধরে নেওয়া হচ্ছে
+                    expr = expr.replace(/cos\(/g, `Math.cos(degToRad(`);
+                    expr = expr.replace(/tan\(/g, `Math.tan(degToRad(`);
+
+                    // লগারিদম এবং এক্সপোনেনশিয়াল
+                    expr = expr.replace(/log10\(/g, 'Math.log10(');
+                    expr = expr.replace(/ln\(/g, 'Math.log(');
+                    expr = expr.replace(/exp\(/g, 'Math.exp('); // e^x
+
+                    // রুট এবং পাওয়ার
+                    expr = expr.replace(/sqrt\(/g, 'Math.sqrt(');
+                    expr = expr.replace(/cbrt\(/g, 'Math.cbrt(');
+                    // x^y, 10^x, x^2, x^3, x^-1 সরাসরি বোতাম ইনপুট এবং '**' অপারেটর দ্বারা পরিচালিত হয়
+
+                    // ফ্যাক্টরিয়াল
+                    expr = expr.replace(/factorial\(([^)]*)\)/g, 'factorial($1)');
+
+                    // অপারেটর
+                    expr = expr.replace(/×/g, '*');
+                    expr = expr.replace(/÷/g, '/');
+                    // পাওয়ার অপারেটর (**) সরাসরি বোতাম দ্বারা সন্নিবেশিত হয়, '^' প্রতিস্থাপনের প্রয়োজন নেই
+
+                    let calculatedResult = eval(expr);
+                    // eval() থেকে undefined বা null ফলাফল হ্যান্ডেল করুন
+                    if (calculatedResult === undefined || calculatedResult === null || isNaN(calculatedResult)) { // Added isNaN check
+                        currentResult = 'Error'; 
+                    } else {
+                        currentResult = calculatedResult.toString();
+                    }
+                } catch (error) {
+                    console.error("গণনা ত্রুটি:", error);
+                    currentResult = 'Error';
+                }
+                updateDisplay();
+            }
+            
+            // বোতাম ক্লিক পরিচালনা করুন
+            buttons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const value = this.getAttribute('data-value'); // সবসময় data-value ব্যবহার করুন
+                    const textContent = this.textContent.trim();
+                    const lastChar = currentExpression.slice(-1);
+
+                    // শিফট/আলফা বোতাম ছাড়া অন্য বোতাম চাপলে শিফট/আলফা অবস্থা রিসেট করুন
+                    if (value !== 'SHIFT' && value !== 'ALPHA') {
+                        if (isShiftActive || isAlphaActive) {
+                            isShiftActive = false;
+                            isAlphaActive = false;
+                            calculatorElement.classList.remove('shift-active', 'alpha-active');
+                            shiftButton.classList.remove('active');
+                            alphaButton.classList.remove('active');
+                            updateButtonText(); // বোতামের টেক্সট ডিফল্ট অবস্থায় ফিরিয়ে আনুন
+                        }
+                    }
+
+                    // বিশেষ বোতাম পরিচালনা করুন
+                    if (value === 'SHIFT') {
+                        isShiftActive = !isShiftActive;
+                        calculatorElement.classList.toggle('shift-active', isShiftActive);
+                        shiftButton.classList.toggle('active', isShiftActive);
+
+                        if (isShiftActive) {
+                            isAlphaActive = false; // শিফট সক্রিয় হলে আলফা নিষ্ক্রিয় করুন
+                            calculatorElement.classList.remove('alpha-active');
+                            alphaButton.classList.remove('active');
+                        }
+                        updateButtonText(); // বোতামের টেক্সট আপডেট করুন
+                        return;
+                    }
+                    
+                    if (value === 'ALPHA') {
+                        isAlphaActive = !isAlphaActive;
+                        calculatorElement.classList.toggle('alpha-active', isAlphaActive);
+                        alphaButton.classList.toggle('active', isAlphaActive);
+
+                        if (isAlphaActive) {
+                            isShiftActive = false; // আলফা সক্রিয় হলে শিফট নিষ্ক্রিয় করুন
+                            calculatorElement.classList.remove('shift-active');
+                            shiftButton.classList.remove('active');
+                        }
+                        updateButtonText(); // বোতামের টেক্সট আপডেট করুন
+                        return;
+                    }
+                    
+                    if (value === 'AC') {
+                        currentExpression = '';
+                        currentResult = '0';
+                        updateDisplay();
+                        return;
+                    }
+                    
+                    if (value === 'DEL') {
+                        currentExpression = currentExpression.slice(0, -1);
+                        updateDisplay();
+                        return;
+                    }
+                    
+                    if (value === 'ON') { // ON বোতাম
+                        currentExpression = '';
+                        currentResult = '0';
+                        updateDisplay();
+                        return;
+                    }
+
+                    if (value === '=') {
+                        evaluateExpression();
+                        return;
+                    }
+
+                    // Handle the EXPLAIN button (removed as per user request)
+                    // if (value === 'EXPLAIN') {
+                    //     getLLMExplanation();
+                    //     return;
+                    // }
+                    
+                    // সংখ্যা এবং অপারেটর বোতাম পরিচালনা করুন
+                    if (this.classList.contains('number')) {
+                        currentExpression += textContent;
+                        updateDisplay();
+                        return;
+                    } else if (this.classList.contains('operator')) {
+                        // Prevent starting with multiplication or division
+                        if (currentExpression === '' && (textContent === '×' || textContent === '÷')) {
+                            return;
+                        }
+                        // If the last character is an operator, replace it (unless it's a negative sign)
+                        const operators = ['+', '×', '÷']; // Operators that can be replaced
+                        
+                        if (operators.includes(lastChar) && operators.includes(textContent)) {
+                            currentExpression = currentExpression.slice(0, -1) + textContent;
+                        } else if (lastChar === '-' && (textContent === '×' || textContent === '÷' || textContent === '+')) {
+                            // If last is '-', and new is not '-', replace it
+                            currentExpression = currentExpression.slice(0, -1) + textContent;
+                        }
+                        else {
+                            currentExpression += textContent;
+                        }
+                        updateDisplay();
+                        return;
+                    }
+
+                    // ফাংশন বোতাম পরিচালনা করুন
+                    if (this.classList.contains('function')) {
+                        if (isShiftActive) {
+                            switch(value) {
+                                case 'sin': currentExpression += 'radToDeg(Math.asin('; break; // arcsin
+                                case 'cos': currentExpression += 'radToDeg(Math.acos('; break; // arccos
+                                case 'tan': currentExpression += 'radToDeg(Math.atan('; break; // arctan
+                                case 'log': currentExpression += '10**('; break; // 10^x
+                                case 'ln': currentExpression += 'Math.exp('; break; // e^x
+                                case 'sqrt': currentExpression += 'Math.cbrt('; break; // শিফটেড sqrt হলো কিউব রুট
+                                case 'cbrt': currentExpression += 'Math.pow('; break; // শিফটেড cbrt হলো xth রুট (বেস, 1/রুট প্রয়োজন)
+                                case 'x_squared': 
+                                    if (currentExpression !== '' && (!isNaN(parseFloat(currentExpression.slice(-1))) || currentExpression.slice(-1) === ')')) {
+                                        currentExpression += '**3'; // x^3
+                                    } else {
+                                        currentResult = 'Error: Invalid input for x^3';
+                                        currentExpression = '';
+                                    }
+                                    break;
+                                case 'x_cubed': 
+                                    if (currentExpression !== '' && (!isNaN(parseFloat(currentExpression.slice(-1))) || currentExpression.slice(-1) === ')')) {
+                                        currentExpression += '**'; // x^y
+                                    } else {
+                                        currentResult = 'Error: Invalid input for x^y';
+                                        currentExpression = '';
+                                    }
+                                    break;
+                                case 'x_power_y': 
+                                    if (currentExpression !== '' && (!isNaN(parseFloat(currentExpression.slice(-1))) || currentExpression.slice(-1) === ')')) {
+                                        currentExpression += '**(1/'; // x এর yth রুট
+                                    } else {
+                                        currentResult = 'Error: Invalid input for x^(1/y)';
+                                        currentExpression = '';
+                                    }
+                                    break;
+                                case 'x_inverse': currentExpression += 'factorial('; break; // x!
+                                case 'Rnd': currentExpression += 'Math.random()'; break; // র্যান্ডম সংখ্যা
+                                case 'Ans': currentExpression += currentResult; break; // পূর্ববর্তী ফলাফল ব্যবহার করুন
+                                // অন্যান্য শিফটেড ফাংশন যা এক্সপ্রেশনে যোগ হয় না, সেগুলোর জন্য ডিফল্ট আচরণ
+                                default: 
+                                    console.log(`Shifted function "${value}" not yet implemented for expression.`);
+                                    break;
+                            }
+                        } else if (isAlphaActive) {
+                            const alphaText = this.getAttribute('data-alpha-text');
+                            if (alphaText) {
+                                currentExpression += alphaText;
+                            } else {
+                                console.log(`Alpha function "${value}" not yet implemented for expression.`);
+                            }
+                        } else {
+                            // সরাসরি ইনপুট
+                            switch(value) {
+                                case 'sqrt': currentExpression += 'Math.sqrt('; break;
+                                case 'cbrt': currentExpression += 'Math.cbrt('; break;
+                                case 'x_squared': 
+                                    if (currentExpression !== '' && (!isNaN(parseFloat(currentExpression.slice(-1))) || currentExpression.slice(-1) === ')')) {
+                                        currentExpression += '**2'; 
+                                    } else {
+                                        currentResult = 'Error: Invalid input for x^2';
+                                        currentExpression = '';
+                                    }
+                                    break;
+                                case 'x_cubed': 
+                                    if (currentExpression !== '' && (!isNaN(parseFloat(currentExpression.slice(-1))) || currentExpression.slice(-1) === ')')) {
+                                        currentExpression += '**3'; 
+                                    } else {
+                                        currentResult = 'Error: Invalid input for x^3';
+                                        currentExpression = '';
+                                    }
+                                    break;
+                                case 'x_power_y': 
+                                    if (currentExpression !== '' && (!isNaN(parseFloat(currentExpression.slice(-1))) || currentExpression.slice(-1) === ')')) {
+                                        currentExpression += '**'; 
+                                    } else {
+                                        currentResult = 'Error: Invalid input for x^y';
+                                        currentExpression = '';
+                                    }
+                                    break;
+                                case 'x_inverse': 
+                                    if (currentExpression !== '' && (!isNaN(parseFloat(currentExpression.slice(-1))) || currentExpression.slice(-1) === ')')) {
+                                        currentExpression += '**-1'; 
+                                    } else {
+                                        currentResult = 'Error: Invalid input for x^-1';
+                                        currentExpression = '';
+                                    }
+                                    break;
+                                case 'log': currentExpression += 'Math.log10('; break;
+                                case 'ln': currentExpression += 'Math.log('; break;
+                                case 'sin': currentExpression += 'Math.sin(degToRad('; break;
+                                case 'cos': currentExpression += 'Math.cos(degToRad('; break;
+                                case 'tan': currentExpression += 'Math.tan(degToRad('; break;
+                                case 'pi': currentExpression += 'Math.PI'; break;
+                                case 'e_const': currentExpression += 'Math.E'; break;
+                                case 'factorial': currentExpression += 'factorial('; break;
+                                case 'exp_sci': 
+                                    const lastCharBeforeExp = currentExpression.slice(-1);
+                                    const needsImplicitOne = currentExpression === '' || 
+                                                             ['+', '-', '*', '/', '('].includes(lastCharBeforeExp); // Updated operators
+                                    
+                                    if (needsImplicitOne) {
+                                        currentExpression += '1*10**'; 
+                                    } else {
+                                        currentExpression += '*10**'; 
+                                    }
+                                    break; // বৈজ্ঞানিক নোটেশনের জন্য
+                                case 'Rnd': currentExpression += 'Math.random()'; break;
+                                case 'Ans': currentExpression += currentResult; break;
+                                case 'times_10_power_x': 
+                                    const lastCharForTimes = currentExpression.slice(-1);
+                                    const needsImplicitOneForTimes = currentExpression === '' || 
+                                                                     ['+', '-', '*', '/', '('].includes(lastCharForTimes); // Updated operators
+                                    
+                                    if (needsImplicitOneForTimes) {
+                                        currentExpression += '1*10**'; 
+                                    } else {
+                                        currentExpression += '*10**'; 
+                                    }
+                                    break;
+                                case 'percent': currentExpression += '/100'; break;
+                                case 'negative': currentExpression += '-'; break; // একক মাইনাস
+                                case 'Ran_hash': currentExpression += 'Math.random()'; break;
+                                case 'RanInt': currentExpression += 'Math.floor(Math.random() * 100)'; break; // 0-99 এর মধ্যে সহজ র্যান্ডম পূর্ণসংখ্যা
+                                case '(': currentExpression += '('; break;
+                                case ')': currentExpression += ')'; break;
+                                case 'comma': currentExpression += ','; break; // একাধিক আর্গুমেন্ট সহ ফাংশনের জন্য
+                                case 'comma_alt': currentExpression += ','; break; // কমার বিকল্প
+                                case 'colon': currentExpression += ';'; break; // এক্সপ্রেশন আলাদা করার জন্য
+
+                                // --- বেস রূপান্তর ফাংশন ---
+                                case 'HEX':
+                                    if (!isNaN(parseFloat(currentResult))) {
+                                        currentResult = parseInt(currentResult).toString(16).toUpperCase();
+                                        currentExpression = ''; // রূপান্তরের পর এক্সপ্রেশন পরিষ্কার করুন
+                                    } else {
+                                        currentResult = 'Error';
+                                    }
+                                    break;
+                                case 'BIN':
+                                    if (!isNaN(parseFloat(currentResult))) {
+                                        currentResult = parseInt(currentResult).toString(2);
+                                        currentExpression = ''; // রূপান্তরের পর এক্সপ্রেশন পরিষ্কার করুন
+                                    } else {
+                                        currentResult = 'Error';
+                                    }
+                                    break;
+                                case 'OCT':
+                                    if (!isNaN(parseFloat(currentResult))) {
+                                        currentResult = parseInt(currentResult).toString(8);
+                                        currentExpression = ''; // রূপান্তরের পর এক্সপ্রেশন পরিষ্কার করুন
+                                    } else {
+                                        currentResult = 'Error';
+                                    }
+                                    break;
+
+                                // --- প্লেসহোল্ডার ফাংশন (এক্সপ্রেশনে যোগ হবে না, ফলাফল ডিসপ্লেতে বার্তা দেখাবে) ---
+                                case 'MODE':
+                                case 'SETUP': // SETUP is now back
+                                case 'STO':
+                                case 'RCL':
+                                case 'ENG':
+                                case 'Pol':
+                                case 'Rec':
+                                case 'dms_input':
+                                case 'dms_convert':
+                                case 'nPr':
+                                case 'nCr':
+                                case 'fraction':
+                                case 'BASE':
+                                case 'CALC':
+                                case 'SOLVE':
+                                case 'integrate':
+                                case 'differentiate':
+                                case 'summation':
+                                case 'hyp':
+                                case 'M_plus':
+                                case 'M_minus':
+                                case 'S_to_D':
+                                    currentResult = 'ফাংশনটি উপলব্ধ নয়'; // ফাংশনটি উপলব্ধ নয়
+                                    currentExpression = ''; // এক্সপ্রেশন পরিষ্কার করুন
+                                    break;
+                                case 'COMP':
+                                    currentResult = 'কমপ্লেক্স মোড সক্রিয়';
+                                    currentExpression = '';
+                                    break;
+                                case 'STAT':
+                                    currentResult = 'স্ট্যাটিস্টিক্স মোড সক্রিয়';
+                                    currentExpression = '';
+                                    break;
+                                case 'MAT':
+                                    currentResult = 'ম্যাট্রিক্স ফাংশন উপলব্ধ নয়';
+                                    currentExpression = '';
+                                    break;
+                                case 'VCT':
+                                    currentResult = 'ভেক্টর ফাংশন উপলব্ধ নয়';
+                                    currentExpression = '';
+                                    break;
+
+                                default:
+                                    // অন্য কোনো ফাংশন বোতাম যা স্পষ্টভাবে হ্যান্ডেল করা হয়নি তার জন্য ফলব্যাক
+                                    console.log(`Unhandled function button: "${value}"`);
+                                    break;
+                            }
+                        }
+                        updateDisplay();
+                    }
+                });
+            });
+            
+            // কীবোর্ড সমর্থন
+            document.addEventListener('keydown', function(e) {
+                const key = e.key;
+                
+                if (/[0-9]/.test(key)) {
+                    currentExpression += key;
+                    updateDisplay();
+                } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                    currentExpression += key === '*' ? '×' : (key === '/' ? '÷' : key);
+                    updateDisplay();
+                } else if (key === '.') {
+                    currentExpression += '.';
+                    updateDisplay();
+                } else if (key === 'Enter') {
+                    evaluateExpression();
+                } else if (key === 'Backspace') {
+                    currentExpression = currentExpression.slice(0, -1);
+                    updateDisplay();
+                } else if (key === 'Escape') { // Escape চাপলে সব মুছে ফেলুন
+                    currentExpression = '';
+                    currentResult = '0';
+                    updateDisplay();
+                } else if (key === '(' || key === ')') {
+                    currentExpression += key;
+                    updateDisplay();
+                } else if (key === '^') {
+                    currentExpression += '**'; // জাভাস্ক্রিপ্ট ইভালের জন্য পাওয়ারের জন্য ** ব্যবহার করুন
+                    updateDisplay();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
